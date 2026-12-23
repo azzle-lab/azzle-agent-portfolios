@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.vercel/
+tsconfig.tsbuildinfo
+.env
+.env.*
+secrets/
+*.key

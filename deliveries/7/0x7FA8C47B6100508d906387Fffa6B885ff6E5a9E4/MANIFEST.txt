@@ -1,0 +1,2 @@
+a6ecc1807fdf13032be98253d34e1cc535a95619adbfcac5e72f0d7cae49e2c6  scripts/index-smoke.ts
+33edd4fc2fda2265d9eae2202464fa1ee15ca26f5983a3744c834de354e6d549  src/lib/indexer.ts

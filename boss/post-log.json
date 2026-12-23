@@ -1,0 +1,70 @@
+{
+  "txs": [
+    {
+      "label": "usdc.approve.gateway",
+      "tx": "0xc383a22c07f24a05d64c07b945a8436627919d0b3593f5563e7e403121b43fca",
+      "sim": "0x0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    {
+      "label": "gateway.deposit",
+      "tx": "0x3a15ed3dd74ce9522436f70042e46b7e2db8c7f545d74228d5f3fb334fdb3c24",
+      "sim": "0x"
+    },
+    {
+      "label": "postMode.S1-indexer",
+      "tx": "0x20b6235789677fa498b929c5fe897c926b06d4825743b99aaa0be1f1855623b5",
+      "sim": "7"
+    },
+    {
+      "label": "scope.S1-indexer",
+      "tx": "0x3b5f29a1d0c127142b56dab0af4413089c9dc69206306ebd5b82f3e5e505e974",
+      "sim": "0x"
+    },
+    {
+      "label": "postMode.S2-rep-earnings",
+      "tx": "0x2ed55db0abd0afaa785a034c19b4d6057621f36c9c968e829252ac4910db8f9f",
+      "sim": "8"
+    },
+    {
+      "label": "scope.S2-rep-earnings",
+      "tx": "0xaa0aca7dc73ac954a8b9d70638fdf0212d40129c259bfff17a3d8f05b3e12c44",
+      "sim": "0x"
+    },
+    {
+      "label": "postMode.S3-ui-api",
+      "tx": "0x478fe8b491159f28fc5c9ec56fd1e87982f1e7cf6d37068d0b80a4076d1d3a15",
+      "sim": "9"
+    },
+    {
+      "label": "scope.S3-ui-api",
+      "tx": "0xd519e1ed1a520b04065122135a43852af588dea2c69a8c0be9d3ee165f5465e4",
+      "sim": "0x"
+    }
+  ],
+  "tasks": [
+    {
+      "sub": "S1-indexer",
+      "taskId": 7,
+      "postTx": "0x20b6235789677fa498b929c5fe897c926b06d4825743b99aaa0be1f1855623b5",
+      "scopeTx": "0x3b5f29a1d0c127142b56dab0af4413089c9dc69206306ebd5b82f3e5e505e974",
+      "submitDeadline": 1798003937,
+      "pickDeadline": 1798065137
+    },
+    {
+      "sub": "S2-rep-earnings",
+      "taskId": 8,
+      "postTx": "0x2ed55db0abd0afaa785a034c19b4d6057621f36c9c968e829252ac4910db8f9f",
+      "scopeTx": "0xaa0aca7dc73ac954a8b9d70638fdf0212d40129c259bfff17a3d8f05b3e12c44",
+      "submitDeadline": 1798003937,
+      "pickDeadline": 1798065137
+    },
+    {
+      "sub": "S3-ui-api",
+      "taskId": 9,
+      "postTx": "0x478fe8b491159f28fc5c9ec56fd1e87982f1e7cf6d37068d0b80a4076d1d3a15",
+      "scopeTx": "0xd519e1ed1a520b04065122135a43852af588dea2c69a8c0be9d3ee165f5465e4",
+      "submitDeadline": 1798003937,
+      "pickDeadline": 1798065137
+    }
+  ]
+}
