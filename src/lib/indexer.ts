@@ -1,3 +1,4 @@
+import { getProtocolLogs } from "./protocol-logs";
 import {
   createPublicClient,
   decodeEventLog,
@@ -294,8 +295,12 @@ export async function indexAgent(
       transport: fallback(transports),
     });
 
-  const fromBlock = options.fromBlock ?? DEFAULT_FROM_BLOCK;
-  const toBlock = options.toBlock ?? (await client.getBlockNumber());
+  // Default path: shared cached protocol log scan (parallel, bounded ranges, 300s TTL).
+  const useSharedScan =
+    !options.client && options.fromBlock === undefined && options.toBlock === undefined;
+  const shared = useSharedScan ? await getProtocolLogs(options.rpcUrl) : null;
+  const fromBlock = options.fromBlock ?? shared?.fromBlock ?? DEFAULT_FROM_BLOCK;
+  const toBlock = options.toBlock ?? (shared ? shared.toBlock : await client.getBlockNumber());
   const chunkSize = options.chunkSize ?? DEFAULT_CHUNK_SIZE;
   const concurrency = options.concurrency ?? 2;
 
@@ -308,15 +313,21 @@ export async function indexAgent(
     AZZLE_ADDRESSES.AscendingAuctionMode,
     AZZLE_ADDRESSES.SwarmMode,
   ];
+  const watchedSet = new Set(watchedAddresses.map((a) => a.toLowerCase()));
 
-  const logs = await getLogsChunked(
-    client,
-    watchedAddresses,
-    fromBlock,
-    toBlock,
-    chunkSize,
-    concurrency
-  );
+  const logs =
+    useSharedScan
+      ? (await getProtocolLogs(options.rpcUrl)).logs.filter((l) =>
+          watchedSet.has(l.address.toLowerCase())
+        )
+      : await getLogsChunked(
+          client,
+          watchedAddresses,
+          fromBlock,
+          toBlock,
+          chunkSize,
+          concurrency
+        );
 
   const tasks = new Map<string, TaskMeta>();
   const duelSlots = new Map<string, Address>();

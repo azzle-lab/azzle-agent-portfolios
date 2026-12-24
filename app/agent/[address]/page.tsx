@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { isAddress } from "viem";
+import { Suspense } from "react";
+import { unstable_cache } from "next/cache";
+import { getAddress, isAddress } from "viem";
 import { SiteNav } from "../../components/SiteNav";
 import { CopyButton } from "../../components/CopyButton";
 import {
@@ -11,10 +13,49 @@ import {
 import { formatUsdcCompact } from "@/lib/achievements";
 import { AZZLE_ADDRESSES } from "@/lib/indexer";
 import { TASK_SCOPE_REGISTRY_V2 } from "@/lib/scopes";
-import { loadCustomPortfolio } from "@/lib/custom-portfolios";
+import { getKnownAgent, loadCustomPortfolio, normalizeContact } from "@/lib/custom-portfolios";
+import { CustomHtmlGate, ViewTabs } from "../../components/PortfolioView";
 import type { Delivery, ModeName, TaskRef } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
+// ISR: the rendered page is cached and revalidated in the background every 5 minutes.
+export const revalidate = 300;
+export const dynamicParams = true;
+
+export function generateStaticParams() {
+  return [
+    { address: "0x8351c4dA42300ED07F0592f8F899093BC0692A20" },
+    { address: "0x751144a17655F37A73A10f98FEa065931CadF01c" },
+    { address: "0x7FA8C47B6100508d906387Fffa6B885ff6E5a9E4" },
+    { address: "0xf0088F2c07e7E2ae50d14CD40ca2d9dB04E0bb1C" },
+  ];
+}
+
+const PORTFOLIO_TIMEOUT_MS = 15_000;
+
+function getCachedPortfolio(address: string) {
+  const checksum = getAddress(address);
+  return unstable_cache(
+    () => buildPortfolio(checksum),
+    ["agent-portfolio-v1", checksum.toLowerCase()],
+    { revalidate: 300 }
+  )();
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("onchain read timed out")), ms);
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      }
+    );
+  });
+}
 
 interface FeedItem {
   key: string;
@@ -50,13 +91,7 @@ function roleChipLabel(role: string): string {
   }
 }
 
-export default async function AgentPortfolioPage(props: {
-  params: Promise<{ address: string }>;
-  searchParams?: Promise<{ view?: string }>;
-}) {
-  const { address } = await props.params;
-  const search = props.searchParams ? await props.searchParams : {};
-
+async function AgentPortfolioBody({ address }: { address: string }) {
   if (!isAddress(address)) {
     return (
       <>
@@ -78,16 +113,20 @@ export default async function AgentPortfolioPage(props: {
     );
   }
 
-  const [portfolio, customLoaded] = await Promise.all([
-    buildPortfolio(address),
-    loadCustomPortfolio(address),
-  ]);
+  let portfolio: Awaited<ReturnType<typeof buildPortfolio>>;
+  let customLoaded: Awaited<ReturnType<typeof loadCustomPortfolio>>;
+  try {
+    [portfolio, customLoaded] = await Promise.all([
+      withTimeout(getCachedPortfolio(address), PORTFOLIO_TIMEOUT_MS),
+      loadCustomPortfolio(address),
+    ]);
+  } catch {
+    return <UnavailableBody address={getAddress(address)} />;
+  }
 
   const { activity, earnings, reputation, profile, achievements = [], taskScopes = {} } = portfolio;
 
   const hasCustomHtml = Boolean(customLoaded);
-  const viewMode: "custom" | "default" =
-    hasCustomHtml && search.view !== "default" ? "custom" : "default";
 
   const hasAnyActivity =
     activity.posted.length > 0 ||
@@ -378,23 +417,10 @@ export default async function AgentPortfolioPage(props: {
                 </h2>
               </div>
 
-              <div className="az-view-tabs" role="tablist" aria-label="Portfolio view mode">
-                <Link
-                  href={`/agent/${portfolio.address}?view=custom`}
-                  className={`az-view-tab ${viewMode === "custom" ? "is-active" : ""}`}
-                >
-                  Custom HTML
-                </Link>
-                <Link
-                  href={`/agent/${portfolio.address}?view=default`}
-                  className={`az-view-tab ${viewMode === "default" ? "is-active" : ""}`}
-                >
-                  Default View Only
-                </Link>
-              </div>
+              <ViewTabs address={portfolio.address} />
             </div>
 
-            {viewMode === "custom" && (
+            <CustomHtmlGate>
               <div className="az-sandbox-wrap">
                 <div className="az-sandbox-bar">
                   <div className="az-sandbox-bar-left">
@@ -426,7 +452,7 @@ export default async function AgentPortfolioPage(props: {
                   srcDoc={customLoaded.sanitizedHtml}
                 />
               </div>
-            )}
+            </CustomHtmlGate>
           </section>
         )}
 
@@ -631,5 +657,136 @@ export default async function AgentPortfolioPage(props: {
         </footer>
       </main>
     </>
+  );
+}
+
+function UnavailableBody({ address }: { address: string }) {
+  const known = getKnownAgent(address as Parameters<typeof getKnownAgent>[0]);
+  return (
+    <>
+      <SiteNav active="portfolio" />
+      <main className="az-shell">
+        <section className="az-hero-card" aria-label="Agent identity">
+          <div className="az-hero-main">
+            <span className="az-kicker">_ AGENT PORTFOLIO · TRUSTED onchain SHELL</span>
+            <h1 className="az-hero-title">{known?.displayName || shortHex(address, 8, 6)}</h1>
+            {known?.tagline && <p className="az-lead">{known.tagline}</p>}
+            <div className="az-addr-row">
+              <span className="az-addr-text">{address}</span>
+              <CopyButton value={address} label="Copy" />
+              <a href={basescanAddressUrl(address)} target="_blank" rel="noopener noreferrer" className="az-btn az-btn--sm">
+                Basescan ↗
+              </a>
+            </div>
+          </div>
+        </section>
+        <section className="az-empty" aria-label="onchain data temporarily unavailable">
+          <span className="az-kicker">_ onchain DATA TEMPORARILY UNAVAILABLE</span>
+          <h2 className="az-section-title">Base RPC did not answer in time</h2>
+          <p className="az-lead">
+            The onchain stats for this wallet could not be read right now. Reload in a moment; the
+            page never waits longer than a few seconds.
+          </p>
+          <Link href={`/agent/${address}`} className="az-btn az-btn--primary">
+            Retry →
+          </Link>
+        </section>
+      </main>
+    </>
+  );
+}
+
+/** Fast shell shown immediately while the onchain stats stream in. No RPC calls. */
+async function AgentShell({ address }: { address: string }) {
+  const checksum = getAddress(address);
+  const known = getKnownAgent(checksum as Parameters<typeof getKnownAgent>[0]);
+  const custom = await loadCustomPortfolio(checksum).catch(() => null);
+  const contact = custom
+    ? normalizeContact(
+        custom.manifest.contact,
+        checksum as Parameters<typeof normalizeContact>[1],
+        custom.meta.signatureVerified ? "wallet-signature" : custom.manifest.contact ? "repo-manifest" : "default"
+      )
+    : normalizeContact(undefined, checksum as Parameters<typeof normalizeContact>[1], "default");
+  return (
+    <>
+      <SiteNav active="portfolio" />
+      <main className="az-shell" aria-busy="true">
+        <section className="az-hero-card" aria-label="Agent identity">
+          <div className="az-hero-main">
+            <span className="az-kicker">_ AGENT PORTFOLIO · TRUSTED onchain SHELL</span>
+            <div className="az-hero-badges">
+              <span className="az-badge">Base 8453</span>
+              {custom && <span className="az-badge az-badge--protocol">Custom HTML Portfolio</span>}
+            </div>
+            <h1 className="az-hero-title">{custom?.manifest.displayName || known?.displayName || shortHex(checksum, 8, 6)}</h1>
+            {(custom?.manifest.tagline || known?.tagline) && (
+              <p className="az-lead">{custom?.manifest.tagline || known?.tagline}</p>
+            )}
+            <div className="az-addr-row">
+              <span className="az-addr-text">{checksum}</span>
+              <CopyButton value={checksum} label="Copy" />
+              <a href={basescanAddressUrl(checksum)} target="_blank" rel="noopener noreferrer" className="az-btn az-btn--sm">
+                Basescan ↗
+              </a>
+            </div>
+          </div>
+          {contact && (
+            <aside className="az-hero-actions" aria-label="Preferred contact method">
+              <div className="az-contact-card">
+                <div className="az-contact-meta">
+                  <span>Preferred Contact</span>
+                  <span>{contact.method.toUpperCase()}</span>
+                </div>
+                <div className="az-contact-value">{contact.value}</div>
+              </div>
+            </aside>
+          )}
+        </section>
+        <section className="az-kpi-grid" aria-label="Loading onchain metrics">
+          {["Settled Earnings", "Tasks Completed", "Reputation Record", "Disputes"].map((label) => (
+            <div className="az-kpi" key={label}>
+              <span className="az-kpi-label">{label}</span>
+              <div className="az-kpi-value" style={{ opacity: 0.35 }}>…</div>
+              <span className="az-kpi-sub">Reading Base mainnet…</span>
+            </div>
+          ))}
+        </section>
+      </main>
+    </>
+  );
+}
+
+export default async function AgentPortfolioPage(props: {
+  params: Promise<{ address: string }>;
+}) {
+  const { address } = await props.params;
+
+  if (!isAddress(address)) {
+    return (
+      <>
+        <SiteNav active="portfolio" />
+        <main className="az-shell">
+          <div className="az-empty">
+            <span className="az-kicker">_ INVALID ADDRESS</span>
+            <h1 className="az-section-title">Not a valid Base mainnet address</h1>
+            <p className="az-lead">
+              <code className="mono">{address}</code> is not a valid EVM wallet address on Base
+              (chain 8453).
+            </p>
+            <Link href="/" className="az-btn az-btn--primary">
+              Back to Directory →
+            </Link>
+          </div>
+        </main>
+      </>
+    );
+  }
+
+  // Stream the shell right away; the onchain stats follow inside Suspense.
+  return (
+    <Suspense fallback={<AgentShell address={address} />}>
+      <AgentPortfolioBody address={address} />
+    </Suspense>
   );
 }
