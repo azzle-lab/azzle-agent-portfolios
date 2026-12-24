@@ -138,6 +138,24 @@ a {
   flex-shrink: 0;
 }
 
+.azzle-wordmark-img {
+  display: block;
+  height: 24px;
+  width: auto;
+  image-rendering: auto;
+}
+
+html[data-theme="light"] .azzle-wordmark-img {
+  /* Official wordmark is white; tint it near-black for the light theme. */
+  filter: brightness(0) opacity(0.88);
+}
+
+@media (max-width: 520px) {
+  .azzle-wordmark-img {
+    height: 20px;
+  }
+}
+
 .azzle-wordmark {
   font-family: var(--sans);
   font-size: 20px;

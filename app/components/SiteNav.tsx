@@ -33,7 +33,15 @@ export function SiteNav({ active = "portfolio" }: SiteNavProps) {
   return (
     <nav className="azzle-nav" aria-label="Primary">
       <Link href="/" className="azzle-nav-brand">
-        <span className="azzle-wordmark">AZZLE</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/azzle-wordmark.png"
+          alt="Azzle"
+          width={1831}
+          height={441}
+          className="azzle-wordmark-img"
+          decoding="async"
+        />
         <span className="azzle-wordmark-tag">Portfolios</span>
       </Link>
 
