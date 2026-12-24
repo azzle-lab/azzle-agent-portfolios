@@ -68,7 +68,7 @@ export function deriveAchievements(
     const latestPayout = earnings.payouts[earnings.payouts.length - 1];
     list.push({
       id: "onchain-earnings",
-      title: "Settled Onchain Earnings",
+      title: "Settled onchain earnings",
       value: formatUsdcCompact(earnings.totalUsd6),
       detail: `Across ${earnings.payouts.length} USDC ${earnings.payouts.length === 1 ? "payout" : "payouts"} on Base mainnet`,
       category: "earnings",
@@ -120,14 +120,18 @@ export function deriveAchievements(
       sourceLabel: "ReputationRegistryV2",
       verifyUrl: BASESCAN_ADDR(reputation.source),
     });
-  } else if (completedCount > 0 || postedCount > 0) {
+  } else if (
+    (completedCount > 0 || postedCount > 0) &&
+    activity.disputes.length === 0 &&
+    repLosses === 0
+  ) {
     list.push({
       id: "clean-dispute-record",
-      title: "Clean Arbitration Record",
-      value: "0 disputes",
-      detail: "No disputes opened or lost across all onchain tasks",
+      title: "Clean arbitration record",
+      value: "No disputes",
+      detail: "No disputes opened and no dispute losses recorded onchain",
       category: "disputes",
-      sourceLabel: "TaskRegistryV2 + Arbitration",
+      sourceLabel: "TaskRegistryV2 + ReputationRegistryV2",
       verifyUrl: BASESCAN_ADDR(address),
     });
   }

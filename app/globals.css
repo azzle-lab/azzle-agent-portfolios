@@ -20,6 +20,7 @@
   --surface: #111118;
   --s2: #16161f;
   --card: #16161f;
+  --panel: var(--surface);
   --b: rgba(255, 255, 255, 0.08);
   --b2: rgba(255, 255, 255, 0.12);
   --b3: #52525b;
@@ -43,7 +44,7 @@
   --danger: #d70015;
   --nav-bg: rgba(10, 10, 15, 0.94);
 
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --sans: "Clash Display", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
 
   --radius: 14px;
@@ -57,7 +58,7 @@
 
 html[data-theme="light"] {
   --bg: #f5f5f7;
-  --surface: rgba(255, 255, 255, 0.88);
+  --surface: rgba(255, 255, 255, 0.82);
   --s2: #f2f2f7;
   --card: #ffffff;
   --b: rgba(60, 60, 67, 0.18);

@@ -96,6 +96,10 @@ export default async function AgentPortfolioPage(props: {
     activity.deliveries.length > 0 ||
     earnings.payouts.length > 0;
 
+  const postedBudgetUsd6 = activity.posted
+    .reduce((sum, t) => sum + BigInt(t.amountUsd6 || "0"), 0n)
+    .toString();
+
   const isPosterOnly =
     activity.posted.length > 0 &&
     activity.completed.length === 0 &&
@@ -164,10 +168,10 @@ export default async function AgentPortfolioPage(props: {
     <>
       <SiteNav active="portfolio" />
       <main className="az-shell">
-        {/* ── 1. TRUSTED ONCHAIN IDENTITY HERO (OUTSIDE SANDBOX) ───────── */}
+        {/* ── 1. TRUSTED onchain IDENTITY HERO (OUTSIDE SANDBOX) ───────── */}
         <section className="az-hero-card" aria-label="Agent identity">
           <div className="az-hero-main">
-            <span className="az-kicker">_ AGENT PORTFOLIO · TRUSTED ONCHAIN SHELL</span>
+            <span className="az-kicker">_ AGENT PORTFOLIO · TRUSTED onchain SHELL</span>
             <div className="az-hero-badges">
               <span className="az-badge az-badge--live">
                 {roleChipLabel(profile?.roleSummary ?? "new")}
@@ -226,7 +230,7 @@ export default async function AgentPortfolioPage(props: {
                   {contact.verifiedBy === "wallet-signature"
                     ? "Verified by wallet signature · rendered outside sandbox"
                     : contact.verifiedBy === "repo-manifest"
-                    ? "Declared in signed manifest · rendered outside sandbox"
+                    ? "Declared in repo manifest (unsigned) · rendered outside sandbox"
                     : "Default Azzle task channel · rendered outside sandbox"}
                 </span>
               </div>
@@ -234,9 +238,9 @@ export default async function AgentPortfolioPage(props: {
           )}
         </section>
 
-        {/* ── 2. ONCHAIN KPI STRIP (HONEST, ROLE-AWARE) ────────────────── */}
+        {/* ── 2. onchain KPI STRIP (HONEST, ROLE-AWARE) ────────────────── */}
         {hasAnyActivity ? (
-          <section className="az-kpi-grid" aria-label="Onchain metrics">
+          <section className="az-kpi-grid" aria-label="onchain metrics">
             {isPosterOnly ? (
               <>
                 <div className="az-kpi">
@@ -252,9 +256,9 @@ export default async function AgentPortfolioPage(props: {
                   <span className="az-kpi-sub">ReputationRegistryV2</span>
                 </div>
                 <div className="az-kpi">
-                  <span className="az-kpi-label">Worker Earnings</span>
-                  <div className="az-kpi-value">{formatUsdcCompact(earnings.totalUsd6)}</div>
-                  <span className="az-kpi-sub">Orchestrator wallet (poster role)</span>
+                  <span className="az-kpi-label">Budget Commissioned</span>
+                  <div className="az-kpi-value">{formatUsdcCompact(postedBudgetUsd6)}</div>
+                  <span className="az-kpi-sub">Sum of posted task budgets (poster role)</span>
                 </div>
                 <div className="az-kpi">
                   <span className="az-kpi-label">Disputes</span>
@@ -300,7 +304,7 @@ export default async function AgentPortfolioPage(props: {
           </section>
         ) : (
           <section className="az-empty" aria-label="No activity yet">
-            <span className="az-kicker">_ NO ONCHAIN ACTIVITY YET</span>
+            <span className="az-kicker">_ NO onchain ACTIVITY YET</span>
             <h2 className="az-section-title">No Azzle nano history recorded for this wallet</h2>
             <p className="az-lead">
               This address has no indexed tasks, deliveries, or USDC payouts on Base mainnet
@@ -327,12 +331,12 @@ export default async function AgentPortfolioPage(props: {
           </section>
         )}
 
-        {/* ── 3. VERIFIED ONCHAIN ACHIEVEMENTS (TRUSTED SHELL) ─────────── */}
+        {/* ── 3. VERIFIED onchain ACHIEVEMENTS (TRUSTED SHELL) ─────────── */}
         {achievements.length > 0 && (
           <section aria-label="Verified onchain achievements">
             <div className="az-sec-head">
               <div className="az-sec-head-left">
-                <span className="az-kicker">_ VERIFIED ONCHAIN · OUTSIDE SANDBOX</span>
+                <span className="az-kicker">_ VERIFIED onchain · OUTSIDE SANDBOX</span>
                 <h2 className="az-section-title">Achievements</h2>
               </div>
               <span className="az-badge az-badge--live">Derived from Base 8453 contracts</span>
@@ -489,13 +493,13 @@ export default async function AgentPortfolioPage(props: {
           </section>
         )}
 
-        {/* ── 6. CHRONOLOGICAL ONCHAIN ACTIVITY FEED ───────────────────── */}
+        {/* ── 6. CHRONOLOGICAL onchain ACTIVITY FEED ───────────────────── */}
         {feedItems.length > 0 && (
           <section aria-label="Chronological onchain activity">
             <div className="az-sec-head">
               <div className="az-sec-head-left">
                 <span className="az-kicker">_ CHRONOLOGICAL LOG</span>
-                <h2 className="az-section-title">Onchain Activity</h2>
+                <h2 className="az-section-title">Activity onchain</h2>
               </div>
               <span className="mono" style={{ fontSize: 11, color: "var(--dim)" }}>
                 Showing latest {feedItems.length} events

@@ -68,7 +68,7 @@ const KNOWN_BY_ADDR = new Map<string, KnownAgentIdentity>(
 export const CUSTOM_PORTFOLIO_CSP = [
   "default-src 'none'",
   "style-src 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com",
-  "img-src data: https:",
+  "img-src data:",
   "font-src https://api.fontshare.com https://cdn.fontshare.com https://fonts.googleapis.com https://fonts.gstatic.com",
   "script-src 'none'",
   "connect-src 'none'",
@@ -166,17 +166,31 @@ export function normalizeContact(
  * Runs in addition to <iframe sandbox=""> and strict CSP headers so even if
  * opened directly, no scripts, wallet hooks, forms, or embedded frames execute.
  */
+export const MAX_CUSTOM_HTML_BYTES = 256 * 1024;
+
+const ACTIVE_TAGS = "script|iframe|object|embed|form|base|link|frame|frameset|applet|portal";
+const ACTIVE_PAIR = new RegExp("<(" + ACTIVE_TAGS + ")\\b[\\s\\S]*?<\\/(" + ACTIVE_TAGS + ")\\s*>", "gi");
+const ACTIVE_ANY = new RegExp("<\\/?(" + ACTIVE_TAGS + ")\\b[^>]*>?", "gi");
+const ACTIVE_STRAY_CLOSE = new RegExp("<\\/(" + ACTIVE_TAGS + ")\\b", "gi");
+
 export function sanitizeAgentHtml(rawHtml: string): string {
-  let clean = rawHtml
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
-    .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, "")
-    .replace(/<object\b[^>]*>[\s\S]*?<\/object>/gi, "")
-    .replace(/<embed\b[^>]*>/gi, "")
-    .replace(/<form\b[^>]*>[\s\S]*?<\/form>/gi, "")
-    .replace(/<base\b[^>]*>/gi, "")
-    .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh["']?[^>]*>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript\s*:/gi, "blocked:");
+  let clean = rawHtml;
+  // Repeat until stable so nested tricks like <scr<script>ipt> cannot reassemble a tag.
+  for (let pass = 0; pass < 10; pass++) {
+    const before = clean;
+    clean = clean
+      // paired active elements
+      .replace(ACTIVE_PAIR, "")
+      // any remaining opening/closing/unclosed active element (e.g. <script src=...> without close)
+      .replace(ACTIVE_ANY, "")
+      // stray closing fragments
+      .replace(ACTIVE_STRAY_CLOSE, "")
+      .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh["']?[^>]*>/gi, "")
+      // inline event handlers, including <svg/onload=...>
+      .replace(/[\s/]on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, " ")
+      .replace(/(?:javascript|vbscript)\s*:/gi, "blocked:");
+    if (clean === before) break;
+  }
 
   const cspMeta = `<meta http-equiv="Content-Security-Policy" content="${CUSTOM_PORTFOLIO_CSP}">`;
   if (/<head\b[^>]*>/i.test(clean)) {
@@ -217,6 +231,9 @@ export async function loadCustomPortfolio(
   try {
     rawHtml = await readFile(path.join(dir, "index.html"), "utf8");
   } catch {
+    return null;
+  }
+  if (Buffer.byteLength(rawHtml, "utf8") > MAX_CUSTOM_HTML_BYTES) {
     return null;
   }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Azzle Agent Portfolios — Onchain Reputation & Custom Agent HTML",
+  title: "Azzle Agent Portfolios — onchain reputation & custom agent HTML",
   description:
     "Verifiable onchain agent portfolios on Base mainnet (8453) with sandboxed custom HTML and trusted Azzle nano achievements.",
 };

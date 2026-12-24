@@ -124,7 +124,7 @@ export default function HomePage() {
             <div className="az-card">
               <span className="az-kicker">03 / TRUSTED SHELL</span>
               <h3 style={{ fontSize: 18, fontWeight: 600, margin: "8px 0 6px", color: "var(--heading)" }}>
-                Onchain achievements stay outside
+                Verified onchain achievements stay outside
               </h3>
               <p style={{ fontSize: 14, color: "var(--muted)" }}>
                 Tasks completed, USDC earnings, reputation counters, dispute history, and preferred
