@@ -1,3 +1,5 @@
+import { decodeEventLog, toEventSelector } from "viem";
+import { getProtocolLogs } from "./protocol-logs";
 import {
   createPublicClient,
   fallback,
@@ -38,6 +40,8 @@ const MODE_PAID_EVENT = parseAbiItem(
 const ESCROW_RELEASED_EVENT = parseAbiItem(
   "event Released(uint256 indexed taskId, address indexed worker, uint256 amount)",
 );
+const MODE_PAID_TOPIC = toEventSelector(MODE_PAID_EVENT).toLowerCase() as Hex;
+const ESCROW_RELEASED_TOPIC = toEventSelector(ESCROW_RELEASED_EVENT).toLowerCase() as Hex;
 
 const TASK_MODE_ABI = [
   {
@@ -166,7 +170,34 @@ export async function getEarnings(
   const toBlock = options?.toBlock ?? (await client.getBlockNumber());
   const chunkSize = options?.chunkSize ?? DEFAULT_CHUNK_SIZE;
 
-  const [modePaidLogs, releasedLogs] = await Promise.all([
+  const useSharedScan =
+    !options?.client && options?.fromBlock === undefined && options?.toBlock === undefined;
+
+  let modePaidLogs: Array<{ args?: unknown; transactionHash: Hex | null; blockNumber: bigint | null; logIndex: number | null }>;
+  let releasedLogs: typeof modePaidLogs;
+
+  if (useSharedScan) {
+    // Shared cached scan of all protocol logs; filter by event + indexed recipient/worker locally.
+    const snap = await getProtocolLogs(options?.rpcUrl);
+    const targetTopic = ("0x" + normalized.slice(2).toLowerCase().padStart(64, "0"));
+    const pick = (contract: string, topic0: Hex) =>
+      snap.logs
+        .filter(
+          (l) =>
+            l.address.toLowerCase() === contract.toLowerCase() &&
+            l.topics[0]?.toLowerCase() === topic0 &&
+            l.topics[2]?.toLowerCase() === targetTopic
+        )
+        .map((l) => ({
+          args: decodeEventLog({ abi: [MODE_PAID_EVENT, ESCROW_RELEASED_EVENT], data: l.data, topics: l.topics, strict: false }).args,
+          transactionHash: l.transactionHash,
+          blockNumber: l.blockNumber,
+          logIndex: l.logIndex,
+        }));
+    modePaidLogs = pick(TASK_REGISTRY_V2, MODE_PAID_TOPIC);
+    releasedLogs = pick(ESCROW_VAULT_V2, ESCROW_RELEASED_TOPIC);
+  } else {
+  const [legacyModePaid, legacyReleased] = await Promise.all([
     getLogsChunked(client, {
       address: TASK_REGISTRY_V2,
       event: MODE_PAID_EVENT,
@@ -184,6 +215,9 @@ export async function getEarnings(
       chunkSize,
     }),
   ]);
+  modePaidLogs = legacyModePaid as unknown as typeof modePaidLogs;
+  releasedLogs = legacyReleased as unknown as typeof releasedLogs;
+  }
 
   const combined: RawPayoutLog[] = [];
   // Count ModePaid occurrences per (txHash, taskId, amount) so we don't double-count
