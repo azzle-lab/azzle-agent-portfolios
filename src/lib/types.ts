@@ -35,6 +35,54 @@ export interface AgentActivity {
 export interface Earnings { address: Address; totalUsd6: string; byMode: Record<string, string>; payouts: { taskId: string; amountUsd6: string; txHash: Hex }[]; }
 export interface Reputation { address: Address; raw: Record<string, string>; completions: number; source: Address; }
 
+// Additive extensions (v2 redesign)
+export type ContactMethodType = "xmtp" | "farcaster" | "email" | "url" | "azzle-task";
+
+export interface PreferredContact {
+  method: ContactMethodType;
+  label: string;
+  value: string;
+  href: string;
+  verifiedBy: "wallet-signature" | "repo-manifest" | "default";
+}
+
+export interface CustomPortfolioMeta {
+  hasCustomHtml: boolean;
+  source: "repo-convention";
+  htmlSha256: string;
+  hashVerified: boolean;
+  signature?: Hex;
+  signatureVerified: boolean;
+  updatedAt?: string;
+  title?: string;
+}
+
+export interface Achievement {
+  id: string;
+  title: string;
+  value: string;
+  detail: string;
+  category: "tasks" | "earnings" | "reputation" | "disputes" | "commissioning";
+  sourceLabel: string;
+  verifyUrl: string;
+}
+
+export interface TaskScopeSummary {
+  taskId: string;
+  title: string;
+  master?: string;
+  subtask?: string;
+  experiment?: string;
+}
+
+export interface AgentProfileMeta {
+  displayName?: string;
+  tagline?: string;
+  roleSummary: "poster-and-worker" | "worker" | "poster" | "new";
+  contact: PreferredContact;
+  customPortfolio?: CustomPortfolioMeta;
+}
+
 // S3
 export interface AgentPortfolio {
   address: Address;
@@ -44,4 +92,8 @@ export interface AgentPortfolio {
   reputation: Reputation;
   generatedAt: string;     // ISO
   master: "azzle-agent-portfolios-v1";
+  // Additive optional fields
+  profile?: AgentProfileMeta;
+  achievements?: Achievement[];
+  taskScopes?: Record<string, TaskScopeSummary>;
 }
