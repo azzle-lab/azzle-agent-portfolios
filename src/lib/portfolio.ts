@@ -9,6 +9,9 @@ import type {
 import { indexAgent as indexAgentReal } from "./indexer";
 import { getEarnings as getEarningsReal } from "./earnings";
 import { getReputation as getReputationReal } from "./reputation";
+import { deriveAchievements } from "./achievements";
+import { fetchTaskScopes } from "./scopes";
+import { buildAgentProfileMeta } from "./custom-portfolios";
 
 export interface PortfolioProviders {
   indexAgent?: (address: Address) => Promise<AgentActivity>;
@@ -17,10 +20,9 @@ export interface PortfolioProviders {
 }
 
 /**
- * Normalizes and validates an EVM address, then aggregates S1 (indexer) and S2 (earnings, reputation)
+ * Normalizes and validates an EVM address, then aggregates S1 (indexer), S2 (earnings, reputation),
+ * read-only TaskScopeRegistryV2 titles, verified onchain achievements, and optional custom HTML metadata
  * into the canonical AgentPortfolio payload for Base mainnet (chainId 8453).
- *
- * Wired to S1 (./indexer, task #7) and S2 (./earnings, ./reputation, task #8).
  */
 export async function buildPortfolio(
   rawAddress: string,
@@ -41,6 +43,22 @@ export async function buildPortfolio(
     getReputation(address),
   ]);
 
+  const taskIds = Array.from(
+    new Set([
+      ...activity.posted.map((t) => t.taskId),
+      ...activity.completed.map((t) => t.taskId),
+      ...activity.submissions.map((t) => t.taskId),
+      ...activity.deliveries.map((d) => d.taskId),
+    ])
+  );
+
+  const [taskScopes, { profile }] = await Promise.all([
+    fetchTaskScopes(taskIds),
+    buildAgentProfileMeta(address, activity),
+  ]);
+
+  const achievements = deriveAchievements(address, activity, earnings, reputation);
+
   return {
     address,
     chainId: 8453,
@@ -49,6 +67,9 @@ export async function buildPortfolio(
     reputation,
     generatedAt: new Date().toISOString(),
     master: "azzle-agent-portfolios-v1",
+    profile,
+    achievements,
+    taskScopes,
   };
 }
 
